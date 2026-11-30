@@ -1,4 +1,4 @@
-.markdown-preview { box-sizing: border-box; min-height: 100%; margin: 0; padding: 32px 28px; overflow-wrap: break-word; line-height: 1.7; }
+.markdown-preview { box-sizing: border-box; min-height: 100%; margin: 0; padding: 12px 28px 32px; overflow-wrap: break-word; line-height: 1.7; }
 .markdown-preview h1, .markdown-preview h2, .markdown-preview h3, .markdown-preview h4, .markdown-preview h5, .markdown-preview h6 { margin: 24px 0 10px; font-weight: 700; line-height: 1.4; }
 .markdown-preview h1 { font-size: 2em; }
 .markdown-preview h2 { font-size: 1.75em; }
@@ -31,3 +31,4 @@
 .markdown-preview th, .markdown-preview td { padding: 6px 12px; border-right: 1px solid var(--vscode-editorWidget-border); border-bottom: 1px solid var(--vscode-editorWidget-border); }
 .markdown-preview th { font-weight: bold; background: var(--vscode-editorWidget-background); }
 .markdown-preview blockquote { margin-left: 0; padding-left: 16px; border-left: 3px solid var(--vscode-editorWidget-border); color: var(--vscode-descriptionForeground); }
+.markdown-preview > :first-child { margin-top: 0; }
