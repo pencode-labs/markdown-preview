@@ -3,6 +3,7 @@ package main
 
 import (
 	"bytes"
+	"context"
 	_ "embed"
 	"fmt"
 	"net/url"
@@ -56,9 +57,13 @@ func markdownPreview(message peb.EditorMessage) (peb.EditorReply, error) {
 }
 
 func main() {
-	err := peb.ServeEditors(os.Stdin, os.Stdout, peb.Contributions{Actions: []peb.Action{
+	err := peb.ServeExtension(os.Stdin, os.Stdout, peb.Contributions{Actions: []peb.Action{
 		{ID: "markdown", Text: "Markdown 预览", Tooltip: "Markdown 预览", Icon: "resources/preview.svg", Location: peb.OpenWith, Selectors: []peb.DocumentSelector{{Match: peb.FileSuffix, Pattern: ".md"}, {Match: peb.FileSuffix, Pattern: ".markdown"}}},
-	}}, markdownPreview)
+	}}, peb.Handlers{
+		NewEditor: func(context.Context) func(peb.EditorMessage) (peb.EditorReply, error) {
+			return markdownPreview
+		},
+	})
 	if err != nil {
 		fmt.Fprintln(os.Stderr, err)
 		os.Exit(1)
