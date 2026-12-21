@@ -14,7 +14,6 @@ import (
 	"github.com/pencode-labs/pencode/peb"
 	"github.com/yuin/goldmark/v2/ast"
 	"github.com/yuin/goldmark/v2/extension"
-	"github.com/yuin/goldmark/v2/parser"
 	"github.com/yuin/goldmark/v2/renderer"
 	"github.com/yuin/goldmark/v2/renderer/html"
 )
@@ -22,10 +21,9 @@ import (
 //go:embed resources/editor.css
 var editorCSS string
 
-var markdownParser = parser.New(parser.WithExtensions(extension.TableParser, extension.NewLinkifyParser()))
 var codePreview = codeRenderer{}
 var markdownRenderer = html.New(
-	html.WithExtensions(extension.TableHTMLRenderer, &codePreview),
+	html.WithExtensions(extension.NewTableHTMLRenderer(), &codePreview),
 	html.WithNodeRendererDecorators(map[ast.NodeKind]html.NodeRendererDecorator{
 		ast.KindImage:     decorateMarkdownImage,
 		ast.KindRawHTML:   decorateHTMLImages,
@@ -41,7 +39,10 @@ func markdownPreview(message peb.EditorMessage) (peb.EditorReply, error) {
 		return peb.EditorReply{}, nil
 	}
 	var preview bytes.Buffer
-	document := markdownParser.ParseStringSource(message.Content)
+	document, scratch := parseMarkdown(message.Content)
+	if scratch != nil {
+		defer tableBuffers.Put(scratch)
+	}
 	context := renderer.NewContext()
 	if message.Path != "" {
 		context.Set(imageBaseKey, &url.URL{Path: "/" + strings.TrimPrefix(strings.ReplaceAll(message.Path, "\\", "/"), "/")})

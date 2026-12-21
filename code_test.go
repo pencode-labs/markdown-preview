@@ -3,6 +3,7 @@ package main
 import (
 	"encoding/base64"
 	"image/png"
+	"slices"
 	"strings"
 	"testing"
 
@@ -64,6 +65,8 @@ func TestCodeHighlightPreservesContent(t *testing.T) {
 		{"block whitespace", "```go\n\nfunc main() {\n\tif true {\n\t\treturn  // comment  \n\n\t}\n}\n\n```", "\nfunc main() {\n\tif true {\n\t\treturn  // comment  \n\n\t}\n}\n\n", false},
 		{"indented whitespace", "    if true {\n        return  42  \n\n    }\n", "if true {\n    return  42  \n\n}\n", false},
 		{"literal escapes", "`` <img src=x> &amp; \\n ``", "<img src=x> &amp; \\n", true},
+		{"outside table", "Example\n`a \\| b | c`", "a \\| b | c", true},
+		{"fenced table", "~~~\n| a | b |\n| - | - |\n| `x | y` | z |\n~~~", "| a | b |\n| - | - |\n| `x | y` | z |\n", false},
 	} {
 		t.Run(test.name, func(t *testing.T) {
 			reply, err := markdownPreview(peb.EditorMessage{Editor: "markdown", Content: test.markdown, Event: peb.EditorEvent{Kind: "open"}})
@@ -88,6 +91,32 @@ func TestCodeHighlightPreservesContent(t *testing.T) {
 				t.Fatal("inline/block code layout changed", reply.View.HTML)
 			}
 		})
+	}
+}
+
+func TestMarkdownTableKeepsPipesInCode(t *testing.T) {
+	const command = `{"command":"ps aux | grep linux"}`
+	const source = "工具 | 示例 `a || b`\r\n:--- | ---:\r\n" +
+		"| `shell` 运行本机命令 | `" + command + "` |\n" +
+		"| ``a | `b` | c`` | `d \\| e | f` |\n" +
+		"| `unfinished | last |"
+	reply, err := markdownPreview(peb.EditorMessage{Editor: "markdown", Content: source, Event: peb.EditorEvent{Kind: "documentchange"}})
+	if err != nil {
+		t.Fatal(err)
+	}
+	root, err := html.Parse(strings.NewReader(reply.View.HTML))
+	if err != nil {
+		t.Fatal(err)
+	}
+	var cells []string
+	for node := range root.Descendants() {
+		if node.Type == html.ElementNode && (node.Data == "th" || node.Data == "td") {
+			cells = append(cells, nodeText(node))
+		}
+	}
+	want := []string{"工具", "示例 a || b", "shell 运行本机命令", command, "a | `b` | c", "d | e | f", "`unfinished", "last"}
+	if !slices.Equal(cells, want) || strings.Count(reply.View.HTML, "<code ") != 5 {
+		t.Fatal(reply.View.HTML)
 	}
 }
 
