@@ -66,7 +66,7 @@ func main() {
 		},
 	})
 	if err != nil {
-		fmt.Fprintln(os.Stderr, err)
+		fmt.Fprintln(os.Stderr, "[ERROR]", err)
 		os.Exit(1)
 	}
 }
